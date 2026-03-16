@@ -11,28 +11,38 @@ export default function LoginForm() {
   const api = process.env.REACT_APP_BACKEND_API;
 
   const onLogin = async (formData) => {
-    const response = await fetch(`${api}/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    });
-    const responseObject = await response.json();
-
-    if (response.ok) {
-      login(responseObject.data);
-      Swal.fire({
-        icon: 'success',
-        title: responseObject.message || 'Login successful',
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 1500,
+    try {
+      const response = await fetch(`${api}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
       });
-      navigate("/");
-    } else {
+      const responseObject = await response.json();
+      if (response.ok) {
+        login(responseObject.data);
+        Swal.fire({
+          icon: 'success',
+          title: responseObject.message || 'Login successful',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+        });
+        navigate("/");
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: responseObject.message || 'Login failed',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 2000,
+        });
+      }
+    } catch (err) {
       Swal.fire({
         icon: 'error',
-        title: responseObject.message || 'Login failed',
+        title: 'Unable to connect to server. Please try again.',
         toast: true,
         position: 'top-end',
         showConfirmButton: false,

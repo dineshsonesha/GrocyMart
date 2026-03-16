@@ -12,11 +12,18 @@ export default function CustomerDashboard() {
   const api = process.env.REACT_APP_BACKEND_API;
 
   const getAllByProducts = async () => {
-    let response = await fetch(`${api}/products/all`, { method: "get" });
-    let responseObject = await response.json();
-    setProducts(responseObject.data);
-    setFilterProducts(responseObject.data);
-    setCategoryWiseProduct(responseObject.data);
+    try {
+      let response = await fetch(`${api}/products/all`, { method: "get" });
+      if (!response.ok) return;
+      let responseObject = await response.json();
+      setProducts(responseObject.data || []);
+      setFilterProducts(responseObject.data || []);
+      setCategoryWiseProduct(responseObject.data || []);
+    } catch (error) {
+      setProducts([]);
+      setFilterProducts([]);
+      setCategoryWiseProduct([]);
+    }
   }
   useEffect(() => { getAllByProducts() }, [])
 

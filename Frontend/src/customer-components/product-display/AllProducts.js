@@ -7,7 +7,7 @@ export default function AllProducts(props) {
   const products = props.productsValue?.length ? props.productsValue : props.allProductsValue;
   const { user } = useContext(UserContext);
   const navigate = useNavigate();
-  const api = process.env.BACKEND_API;
+  const api = process.env.REACT_APP_BACKEND_API;
 
   const handleAddToCart = async (productId) => {
     if (!user) {
@@ -22,26 +22,37 @@ export default function AllProducts(props) {
       navigate('/login');
       return; 
     }
-    const response = await fetch(`${api}/cart/add?userId=${user.id}&productId=${productId}&quantity=1`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    });
-    const result = await response.json();
-    if (response.ok) {
-      Swal.fire({
-        toast: true,
-        icon: 'success',
-        title: 'Product added to cart',
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 1500,
+    try {
+      const response = await fetch(`${api}/cart/add?userId=${user.id}&productId=${productId}&quantity=1`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
       });
-      window.dispatchEvent(new Event("cartUpdated"));
-    } else {
+      const result = await response.json();
+      if (response.ok) {
+        Swal.fire({
+          toast: true,
+          icon: 'success',
+          title: 'Product added to cart',
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+        });
+        window.dispatchEvent(new Event("cartUpdated"));
+      } else {
+        Swal.fire({
+          toast: true,
+          icon: 'error',
+          title: result.message || "Something went wrong",
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+        });
+      }
+    } catch (error) {
       Swal.fire({
         toast: true,
         icon: 'error',
-        title: result.message || "Something went wrong",
+        title: 'Network error. Please try again.',
         position: 'top-end',
         showConfirmButton: false,
         timer: 1500,
@@ -62,7 +73,7 @@ export default function AllProducts(props) {
       </div>
       <div className="row g-4">
         {products && products.map((product) => (
-          <div className="col-6 col-sm-4 col-md-3 col-lg" style={{ flex: '0 0 20%', maxWidth: '20%' }} key={product.id}>
+          <div className="col-6 col-sm-4 col-md-3" style={{ flex: '0 0 20%', maxWidth: '20%' }} key={product.id}>
             <div className="card h-100 shadow-sm position-relative">
               <span className="badge bg-success position-absolute top-0 end-0 m-2 text-uppercase">{product.category?.name}</span>
               <Link to={`/product/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>

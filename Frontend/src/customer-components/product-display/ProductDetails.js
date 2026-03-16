@@ -7,22 +7,51 @@ export default function ProductDetail() {
   const { productId } = useParams();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const { user } = useContext(UserContext);
   const navigate = useNavigate();
-  const api = process.env.BACKEND_API;
+  const api = process.env.REACT_APP_BACKEND_API;
 
   const getProductById = async (productId) => {
-    const response = await fetch(`${api}/products/${productId}`);
-    const responseObject = await response.json();
-    setProduct(responseObject.data);
-    getRelatedProducts(responseObject.data.category.id, responseObject.data.id);
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await fetch(`${api}/products/${productId}`);
+      if (!response.ok) {
+        setError('Unable to load product details.');
+        setProduct(null);
+        return;
+      }
+      const responseObject = await response.json();
+      if (!responseObject?.data) {
+        setError('Product not found.');
+        setProduct(null);
+        return;
+      }
+      setProduct(responseObject.data);
+      getRelatedProducts(responseObject.data.category.id, responseObject.data.id);
+    } catch (error) {
+      setError('Unable to connect to server.');
+      setProduct(null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getRelatedProducts = async (categoryId, currentProductId) => {
-    const response = await fetch(`${api}/products/categories/${categoryId}`);
-    const responseObject = await response.json();
-    const filtered = responseObject.data.filter(product => product.id !== currentProductId);
-    setRelatedProducts(filtered.slice(0, 5));
+    try {
+      const response = await fetch(`${api}/products/categories/${categoryId}`);
+      if (!response.ok) {
+        setRelatedProducts([]);
+        return;
+      }
+      const responseObject = await response.json();
+      const filtered = (responseObject.data || []).filter(product => product.id !== currentProductId);
+      setRelatedProducts(filtered.slice(0, 5));
+    } catch (error) {
+      setRelatedProducts([]);
+    }
   };
 
   const handleAddToCart = async (productId) => {
@@ -71,7 +100,9 @@ export default function ProductDetail() {
     getProductById(productId);
   }, [productId]);
 
-  if (!product) return <div className="text-center my-5">Loading product details...</div>;
+  if (isLoading) return <div className="text-center my-5">Loading product details...</div>;
+  if (error) return <div className="text-center my-5">{error}</div>;
+  if (!product) return <div className="text-center my-5">Product not found.</div>;
 
   return (
     <div className="container py-5">

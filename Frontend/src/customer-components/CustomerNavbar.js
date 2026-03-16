@@ -10,7 +10,7 @@ export default function CustomerNavbar(props) {
   const navigate = useNavigate();
   const { register, handleSubmit } = useForm();
   const [cartCount, setCartCount] = useState(0);
-  const {logout} = useContext(UserContext)
+  const { user, logout } = useContext(UserContext)
   const api = process.env.REACT_APP_BACKEND_API;
 
   const fetchCartCount = async () => {
@@ -39,9 +39,14 @@ export default function CustomerNavbar(props) {
   }, []);
 
   let getAllByCategories = async () => {
-    let response = await fetch(`${api}/categories/all`,{method:"get"})
-    let responseObject = await response.json()
-    setCategories(responseObject.data)
+    try {
+      let response = await fetch(`${api}/categories/all`, { method: "get" })
+      if (!response.ok) return
+      let responseObject = await response.json()
+      setCategories(responseObject.data)
+    } catch (error) {
+      setCategories([])
+    }
   }
   useEffect(()=>{getAllByCategories()}, [])
 
@@ -96,15 +101,24 @@ export default function CustomerNavbar(props) {
                   <i className="bi bi-cart3"></i>
                   <span className="cart-count">{cartCount}</span>
                 </Link>
-                <Link href="#" className="icon-btn" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i className="bi bi-person"></i>
-                </Link>
-                <ul className="dropdown-menu dropdown-menu-end">
-                  <li><Link className="dropdown-item" to="/profile"><i className="bi bi-person me-2"></i>Profile</Link></li>
-                  <li><Link className="dropdown-item" to="/orders"><i className="bi bi-clipboard-check me-2"></i>My Orders</Link></li>
-                  <li><button onClick={handleLogout} className="dropdown-item"><i className="bi bi-box-arrow-right me-2"></i>Logout</button>
-                  </li>
-                </ul>
+                {user ? (
+                  <>
+                    <Link href="#" className="icon-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                      <i className="bi bi-person"></i>
+                    </Link>
+                    <ul className="dropdown-menu dropdown-menu-end">
+                      <li><Link className="dropdown-item" to="/profile"><i className="bi bi-person me-2"></i>Profile</Link></li>
+                      <li><Link className="dropdown-item" to="/orders"><i className="bi bi-clipboard-check me-2"></i>My Orders</Link></li>
+                      <li><button onClick={handleLogout} className="dropdown-item"><i className="bi bi-box-arrow-right me-2"></i>Logout</button>
+                      </li>
+                    </ul>
+                  </>
+                ) : (
+                  <div className="d-flex gap-2">
+                    <Link to="/login" className="btn btn-sm btn-success fw-semibold">Login</Link>
+                    <Link to="/register" className="btn btn-sm btn-outline-success fw-semibold">Register</Link>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -10,9 +10,14 @@ export default function Cart() {
 
   const fetchCart = async () => {
     if (!userId) return;
-    const response = await fetch(`${api}/cart/${userId}`);
-    const responseObject = await response.json();
-    setItems(responseObject.data);
+    try {
+      const response = await fetch(`${api}/cart/${userId}`);
+      if (!response.ok) return;
+      const responseObject = await response.json();
+      setItems(responseObject.data || []);
+    } catch (error) {
+      setItems([]);
+    }
   };
   useEffect(() => {
     fetchCart();
@@ -23,14 +28,20 @@ export default function Cart() {
 
   const updateQuantity = async (cartId, newQty) => {
     if (newQty < 1) return;
-    await fetch(`${api}/cart/update/${cartId}?quantity=${newQty}`, { method: 'PUT' });
-    fetchCart();
-    window.dispatchEvent(new Event("cartUpdated"));
+    try {
+      await fetch(`${api}/cart/update/${cartId}?quantity=${newQty}`, { method: 'PUT' });
+      fetchCart();
+      window.dispatchEvent(new Event("cartUpdated"));
+    } catch (error) {
+    }
   };
   const removeItem = async (id) => {
-    await fetch(`${api}/cart/delete/${id}`, { method: 'DELETE' });
-    fetchCart();
-    window.dispatchEvent(new Event("cartUpdated"));
+    try {
+      await fetch(`${api}/cart/delete/${id}`, { method: 'DELETE' });
+      fetchCart();
+      window.dispatchEvent(new Event("cartUpdated"));
+    } catch (error) {
+    }
   };
   const totalAmount = (items || []).reduce((sum, item) => {
     if (item.product && typeof item.product.price === 'number') {

@@ -128,3 +128,23 @@
         margin-bottom: 10px;
     }
 }
+
+@media (max-width: 576px) {
+    .location-label span {
+        font-size: 0.95rem;
+    }
+
+    .location-label i {
+        font-size: 1.1rem;
+    }
+
+    .icon-btn {
+        font-size: 1.2rem;
+    }
+
+    .cart-count {
+        width: 16px;
+        height: 16px;
+        font-size: 0.65rem;
+    }
+}

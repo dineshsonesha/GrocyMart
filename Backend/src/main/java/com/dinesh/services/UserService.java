@@ -88,4 +88,17 @@ public class UserService {
         }
     }
 
+    public ResponseEntity<?> getUserById(Long id) {
+        Optional<User> existingUser = userRepository.findById(id);
+        if (existingUser.isPresent()) {
+            responseWrapper.setMessage("User found");
+            responseWrapper.setData(existingUser.get());
+            return new ResponseEntity<>(responseWrapper, HttpStatus.OK);
+        } else {
+            responseWrapper.setMessage("User not found with ID " + id);
+            responseWrapper.setData(null);
+            return new ResponseEntity<>(responseWrapper, HttpStatus.NOT_FOUND);
+        }
+    }
+
 }

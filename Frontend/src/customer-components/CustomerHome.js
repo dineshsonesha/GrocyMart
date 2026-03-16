@@ -9,17 +9,26 @@ export default function CustomerHome() {
   const { user } = useContext(UserContext);
   const navigate = useNavigate();
   const api = process.env.REACT_APP_BACKEND_API;
-  console.log(api)
 
   const fetchCategories = async () => {
-    const response = await fetch(`${api}/categories/all`);
-    const responseObject = await response.json();
-    setCategories(responseObject.data);
+    try {
+      const response = await fetch(`${api}/categories/all`);
+      if (!response.ok) return;
+      const responseObject = await response.json();
+      setCategories(responseObject.data);
+    } catch (err) {
+      console.error("Failed to fetch categories", err);
+    }
   };
   const fetchProducts = async () => {
-    const response = await fetch(`${api}/products/all`);
-    const result = await response.json();
-    setProducts(result.data);
+    try {
+      const response = await fetch(`${api}/products/all`);
+      if (!response.ok) return;
+      const result = await response.json();
+      setProducts(result.data);
+    } catch (err) {
+      console.error("Failed to fetch products", err);
+    }
   };
   useEffect(() => {fetchCategories().then(()=>{fetchProducts()})}, []);
 
@@ -41,26 +50,37 @@ export default function CustomerHome() {
       navigate('/login')
       return;
     }
-    const response = await fetch(`${api}/cart/add?userId=${user.id}&productId=${productId}&quantity=1`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    });
-    const result = await response.json();
-    if (response.ok) {
-      Swal.fire({
-        toast: true,
-        icon: 'success',
-        title: 'Product added to cart',
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 1500,
+    try {
+      const response = await fetch(`${api}/cart/add?userId=${user.id}&productId=${productId}&quantity=1`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
       });
-      window.dispatchEvent(new Event("cartUpdated"));
-    } else {
+      const result = await response.json();
+      if (response.ok) {
+        Swal.fire({
+          toast: true,
+          icon: 'success',
+          title: 'Product added to cart',
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+        });
+        window.dispatchEvent(new Event("cartUpdated"));
+      } else {
+        Swal.fire({
+          toast: true,
+          icon: 'error',
+          title: result.message || "Something went wrong",
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+        });
+      }
+    } catch (err) {
       Swal.fire({
         toast: true,
         icon: 'error',
-        title: result.message || "Something went wrong",
+        title: "Network error. Please try again.",
         position: 'top-end',
         showConfirmButton: false,
         timer: 1500,
@@ -138,7 +158,7 @@ export default function CustomerHome() {
         <div className="row g-4">
         {products && products.slice(0,10).map((product) => {
           return (
-            <div className="col-6 col-sm-4 col-md-3 col-lg" style={{ flex: '0 0 20%', maxWidth: '20%' }} key={product.id}>
+            <div className="col-6 col-sm-4 col-md-3" style={{ flex: '0 0 20%', maxWidth: '20%' }} key={product.id}>
               <div className="card h-100 shadow-sm position-relative">
                 <span className="badge bg-success position-absolute top-0 end-0 m-2 text-uppercase">{product.category?.name}</span>
                 <Link to={`/product/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}><img src={product.imageUrl} className="card-img-top" alt={product.title} style={{ height: '200px', objectFit: 'contain' }}/></Link>

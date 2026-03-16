@@ -6,9 +6,14 @@ export default function Footer(props) {
   const api = process.env.REACT_APP_BACKEND_API; 
 
   let getAllByCategories = async () => {
-    let response = await fetch(`${api}/categories/all`,{method:"get"})
-    let responseObject = await response.json()
-    setCategories(responseObject.data)
+    try {
+      let response = await fetch(`${api}/categories/all`, { method: "get" })
+      if (!response.ok) return
+      let responseObject = await response.json()
+      setCategories(responseObject.data)
+    } catch (error) {
+      setCategories([])
+    }
   }
   useEffect(()=>{getAllByCategories()}, [])
 
