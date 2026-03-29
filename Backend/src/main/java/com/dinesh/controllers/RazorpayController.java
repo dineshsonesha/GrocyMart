@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -34,8 +35,11 @@ import com.dinesh.services.OrdersService;
 @RequestMapping("/razorpay")
 public class RazorpayController {
 
-    private final String KEY_ID = "rzp_test_RTHUaWxS96gPE2";
-    private final String KEY_SECRET = "yyDGDEhKzeSaO7yWRtSIlvV1";
+    @Value("${RAZORPAY_KEY_ID}")
+    private String KEY_ID;
+
+    @Value("${RAZORPAY_KEY_SECRET}")
+    private String KEY_SECRET;
 
     @Autowired
     private CartRepository cartRepository;
