@@ -96,6 +96,94 @@ export default function ProductDetail() {
       });
     }
   };
+
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleBuyNow = async (productId) => {
+    if (!user) {
+      Swal.fire({
+        toast: true, position: 'top-end', icon: 'warning', title: 'Please login first!',
+        showConfirmButton: false, timer: 1500, timerProgressBar: true,
+      });
+      navigate("/login");
+      return;
+    }
+
+    const res = await loadRazorpayScript();
+    if (!res) {
+      Swal.fire("Error", "Razorpay SDK failed to load. Are you online?", "error");
+      return;
+    }
+
+    try {
+      // 1. Create Direct Order
+      const quantity = 1; // Default to 1 for Buy Now
+      const response = await fetch(`${api}/razorpay/create-direct-order?userId=${user.id}&productId=${productId}&quantity=${quantity}`, { method: 'POST' });
+      if (!response.ok) {
+        Swal.fire('Error', 'Failed to create order for this product.', 'error');
+        return;
+      }
+      const orderData = await response.json();
+
+      // 2. Open Razorpay Checkout Modal
+      const options = {
+        key: 'rzp_test_RTHUaWxS96gPE2', // Enter the Key ID
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'GrocyMart',
+        description: 'Buy Now Transaction',
+        order_id: orderData.orderId,
+        handler: async function (paymentResponse) {
+          // 3. Verify Payment and Place Order
+          const verifyResponse = await fetch(`${api}/razorpay/verify-direct-payment?userId=${user.id}&productId=${productId}&quantity=${quantity}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_payment_id: paymentResponse.razorpay_payment_id,
+              razorpay_order_id: paymentResponse.razorpay_order_id,
+              razorpay_signature: paymentResponse.razorpay_signature
+            })
+          });
+
+          if (verifyResponse.ok) {
+            Swal.fire({ toast: true, icon: 'success', title: 'Order placed successfully!', position: 'top-end', showConfirmButton: false, timer: 1500 });
+            navigate('/orders'); // Or wherever order history is
+          } else {
+            Swal.fire('Error', 'Payment verification failed', 'error');
+          }
+        },
+        prefill: {
+          name: user.name || '',
+          email: user.email || '',
+        },
+        theme: {
+          color: '#ffc107'
+        }
+      };
+
+      const rzp1 = new window.Razorpay(options);
+      rzp1.on('payment.failed', function (paymentResponse){
+        Swal.fire('Error', 'Payment Failed', 'error');
+      });
+      rzp1.open();
+
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        toast: true, icon: 'error', title: 'Server error during checkout!',
+        position: 'top-end', showConfirmButton: false, timer: 1500
+      });
+    }
+  };
+
   useEffect(() => {
     getProductById(productId);
   }, [productId]);
@@ -119,6 +207,9 @@ export default function ProductDetail() {
               <p className="mb-3">{product.description}</p>
               <p className="mb-4"><strong>Stock Available:</strong> {product.stock} {product.unit}</p>
               <div className="d-flex gap-3">
+                <button className="btn btn-warning px-4" onClick={() => handleBuyNow(product.id)}>
+                  <i className="bi bi-lightning-charge me-2"></i> Buy Now
+                </button>
                 <button className="btn btn-success px-4" onClick={() => handleAddToCart(product.id)} data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
                   <i className="bi bi-cart me-2"></i> Add to Cart
                 </button>

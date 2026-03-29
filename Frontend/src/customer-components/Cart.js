@@ -50,6 +50,16 @@ export default function Cart() {
     return sum;
   }, 0);
 
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
   const handleCheckout = async () => {
     if (!user || !user.id) {
       Swal.fire({
@@ -62,41 +72,76 @@ export default function Cart() {
       });
       return;
     }
-    try {
-      const response = await fetch(`${api}/order/place/${user.id}`, {
-        method: 'POST',
-      });
-      const responseData = await response.json();
 
-      if (response.ok) {
-        Swal.fire({
-          toast: true,
-          icon: 'success',
-          title: responseData.message || 'Order placed successfully!',
-          position: 'top-end',
-          showConfirmButton: false,
-          timer: 1500,
-        });
-        fetchCart();
-        window.dispatchEvent(new Event("cartUpdated"));
-      } else {
-        Swal.fire({
-          toast: true,
-          icon: 'error',
-          title: responseData.message || 'Checkout failed!',
-          position: 'top-end',
-          showConfirmButton: false,
-          timer: 1500,
-        });
+    const res = await loadRazorpayScript();
+    if (!res) {
+      Swal.fire("Error", "Razorpay SDK failed to load. Are you online?", "error");
+      return;
+    }
+
+    try {
+      // 1. Create Order
+      const response = await fetch(`${api}/razorpay/create-cart-order/${user.id}`, { method: 'POST' });
+      if (!response.ok) {
+        Swal.fire('Error', 'Failed to create order. Is your cart empty?', 'error');
+        return;
       }
+      const orderData = await response.json();
+
+      // 2. Open Razorpay Checkout Modal
+      const options = {
+        key: 'rzp_test_RTHUaWxS96gPE2', // Enter the Key ID generated from the Dashboard
+        amount: orderData.amount, // Amount is in currency subunits. Default currency is INR. Hence, 50000 refers to 50000 paise
+        currency: orderData.currency,
+        name: 'GrocyMart',
+        description: 'Test Transaction',
+        order_id: orderData.orderId,
+        handler: async function (response) {
+          // 3. Verify Payment and Place Order (in DB)
+          const verifyResponse = await fetch(`${api}/razorpay/verify-cart-payment/${user.id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          });
+
+          if (verifyResponse.ok) {
+            Swal.fire({ toast: true, icon: 'success', title: 'Order placed successfully!', position: 'top-end', showConfirmButton: false, timer: 1500 });
+            // Close the offcanvas manually since we opened Razorpay
+            const offcanvasEl = document.getElementById('cartOffcanvas');
+            if (window.bootstrap) {
+               const offcanvas = window.bootstrap.Offcanvas.getInstance(offcanvasEl) || new window.bootstrap.Offcanvas(offcanvasEl);
+               offcanvas.hide();
+            }
+            fetchCart();
+            window.dispatchEvent(new Event("cartUpdated"));
+          } else {
+            Swal.fire('Error', 'Payment verification failed', 'error');
+          }
+        },
+        prefill: {
+          name: user.name || '',
+          email: user.email || '',
+        },
+        theme: {
+          color: '#198754'
+        }
+      };
+
+      const rzp1 = new window.Razorpay(options);
+      rzp1.on('payment.failed', function (response){
+        Swal.fire('Error', 'Payment Failed', 'error');
+      });
+      rzp1.open();
+
     } catch (error) {
+      console.error(error);
       Swal.fire({
-        toast: true,
-        icon: 'error',
-        title: 'Server error during checkout!',
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 1500,
+        toast: true, icon: 'error', title: 'Server error during checkout!',
+        position: 'top-end', showConfirmButton: false, timer: 1500
       });
     }
   };
